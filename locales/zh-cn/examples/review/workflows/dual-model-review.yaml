@@ -1,0 +1,759 @@
+# auto-review CodeDAG 工作流（dual-model-review）
+# 拓扑结构：1 轮，1 条链，修复时机=consensus，共 12 个任务节点
+# 阻塞阈值：P1（复审范围：P0,P1,P2；免复审：P3）
+# 由 `auto-review/scripts/auto_review.py` 确定性生成（不含 YAML 锚点）。
+# 12 节点双模型双审闭环（1 轮 Claude || Codex 并行初审 + 交替整改，全面档 9 维，缺依据可删对齐维）。发布前可用 `--preset multi-round` 展开为 3 轮 36 节点多轮重审。
+#
+# @auto-review-config-begin
+# {
+#   "schema_version": 1,
+#   "protocol_version": 1,
+#   "language": "zh-cn",
+#   "config": {
+#     "preset": "dual-model-review",
+#     "targets": [
+#       {
+#         "scope": "当前分支的最新一次提交"
+#       }
+#     ],
+#     "dimensions": [
+#       "correctness",
+#       "necessity",
+#       "consistency",
+#       "security",
+#       "performance",
+#       "maintainability",
+#       "product",
+#       "architecture",
+#       "test"
+#     ],
+#     "rounds": 1,
+#     "initial": {
+#       "runs": [
+#         "claude",
+#         "codex"
+#       ],
+#       "node_by": [
+#         "run"
+#       ]
+#     },
+#     "synthesis_agent": "claude",
+#     "remediation": {
+#       "chain_by": "shared",
+#       "timing": "consensus",
+#       "depth": 9,
+#       "agents": [
+#         "claude",
+#         "codex"
+#       ]
+#     },
+#     "blocking": "P1",
+#     "verification": "仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。",
+#     "record_file_prefix": "docs/reviews/dual-model-review",
+#     "workflow": {
+#       "executionMode": "isolated-branches",
+#       "taskAutoAccepted": "always"
+#     },
+#     "language": "zh-cn"
+#   },
+#   "artifacts": [
+#     {
+#       "chain": "shared",
+#       "round": 1,
+#       "master_record": "docs/reviews/dual-model-review-r1.md",
+#       "shard_records": [
+#         "docs/reviews/dual-model-review-r1-run1.md",
+#         "docs/reviews/dual-model-review-r1-run2.md"
+#       ],
+#       "expected_passes": 9,
+#       "timing": "consensus",
+#       "blocking": "P1",
+#       "retained_from_resume": false
+#     }
+#   ]
+# }
+# @auto-review-config-end
+
+executionMode: isolated-branches
+taskAutoAccepted: always
+
+tasks:
+  - id: 1
+    title: "第 1 轮初审 (run1) [claude]（9 个单元）"
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**初审节点**（任务 `1`，第 `1` 轮）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 为全部 `9` 个初审单元分别派生独立 subagent 完成审查（不要由本会话亲自代审），再合并去重形成有序的最终问题清单，通过 `auto-review` 脚本写入 `分记录`：`docs/reviews/dual-model-review-r1-run1.md`。
+      - 严禁修改源代码、测试或审查必读依据文档，也不要手写 `docs/reviews/dual-model-review-r1-run1.md`；正式记录一律由 `record` 脚本统一生成与校验。
+
+      ## 负责的审查单元
+
+      审查范围：当前分支的最新一次提交
+
+      - **正确性**（单元 `correctness-run1`）
+      - **必要性**（单元 `necessity-run1`）
+      - **一致性**（单元 `consistency-run1`）
+      - **安全性**（单元 `security-run1`）
+      - **性能**（单元 `performance-run1`）
+      - **可维护性**（单元 `maintainability-run1`）
+      - **产品对齐**（单元 `product-run1`）
+      - **架构对齐**（单元 `architecture-run1`）
+      - **测试对齐**（单元 `test-run1`）
+
+      ## 第 1 步：运行 `dispatch` 获取单元任务
+
+      在当前仓库工作区根目录执行以下命令，脚本会在系统临时目录生成各单元独立 prompt、结果路径与任务清单：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":1,"role":"initial","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1-run1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"is_master_record":false,"group_id":"run1","units":[{"unit_id":"correctness-run1","target_id":"default","dimension_group_id":"correctness","dimension_ids":["correctness"],"run_index":1},{"unit_id":"necessity-run1","target_id":"default","dimension_group_id":"necessity","dimension_ids":["necessity"],"run_index":1},{"unit_id":"consistency-run1","target_id":"default","dimension_group_id":"consistency","dimension_ids":["consistency"],"run_index":1},{"unit_id":"security-run1","target_id":"default","dimension_group_id":"security","dimension_ids":["security"],"run_index":1},{"unit_id":"performance-run1","target_id":"default","dimension_group_id":"performance","dimension_ids":["performance"],"run_index":1},{"unit_id":"maintainability-run1","target_id":"default","dimension_group_id":"maintainability","dimension_ids":["maintainability"],"run_index":1},{"unit_id":"product-run1","target_id":"default","dimension_group_id":"product","dimension_ids":["product"],"run_index":1},{"unit_id":"architecture-run1","target_id":"default","dimension_group_id":"architecture","dimension_ids":["architecture"],"run_index":1},{"unit_id":"test-run1","target_id":"default","dimension_group_id":"test","dimension_ids":["test"],"run_index":1}]}
+      AUTO_REVIEW_CTX
+      ```
+
+      读取返回的 JSON（包含 `manifest_path`、`tasks` 与 `consolidated_result_path`）。
+
+      ## 第 2 步：派发独立 subagent 执行全部单元
+
+      为本节点的全部 `9` 个单元分别派生一个全新独立上下文的 subagent，使用各任务返回的 `dispatch_instruction`。全部 9 个单元按每批最多 4 个分批并发派发，避免触发 API 限流或打满本机资源。 严禁把其他单元结论或主 Agent 规划过程传给 subagent。
+
+      等待全部单元交付有效结果文件；缺少任一单元输出时，严禁据此生成无问题的记录。
+
+      ## 第 3 步：综合去重并运行 `record` 落盘
+
+      - 对指向同一根本问题的发现做语义合并：跨目标保留各自命中的规范英文维度 ID 并集（常规整体审查目标为 `[]`），合并 `sources`，其余字段选最合理的判断并吸收无冲突的高价值补充；保留仅被单个单元发现的有效问题。定级时参考本次口径（阻塞级别：P0, P1（阈值 P1）；复审范围：P0, P1, P2；免复审：P3）。
+      - 按 `dispatch` 给出的结果骨架，将最终综合清单（即使无实质发现也须写 `"findings": []`）写入 `consolidated_result_path`，然后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。若 `record` 报校验错误，仅修正有问题的条目后重新运行 `record`。
+
+      ## 完成标准
+
+      - `record` 以退出码 `0` 结束，并在 `docs/reviews/dual-model-review-r1-run1.md` 写入带起止机器标识的完整初审组。
+      - 脚本已清理节点临时文件，仓库中无非预期改动。
+
+  - id: 2
+    title: "第 1 轮初审 (run2) [codex]（9 个单元）"
+    agent: codex
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**初审节点**（任务 `2`，第 `1` 轮）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 为全部 `9` 个初审单元分别派生独立 subagent 完成审查（不要由本会话亲自代审），再合并去重形成有序的最终问题清单，通过 `auto-review` 脚本写入 `分记录`：`docs/reviews/dual-model-review-r1-run2.md`。
+      - 严禁修改源代码、测试或审查必读依据文档，也不要手写 `docs/reviews/dual-model-review-r1-run2.md`；正式记录一律由 `record` 脚本统一生成与校验。
+
+      ## 负责的审查单元
+
+      审查范围：当前分支的最新一次提交
+
+      - **正确性**（单元 `correctness-run2`）
+      - **必要性**（单元 `necessity-run2`）
+      - **一致性**（单元 `consistency-run2`）
+      - **安全性**（单元 `security-run2`）
+      - **性能**（单元 `performance-run2`）
+      - **可维护性**（单元 `maintainability-run2`）
+      - **产品对齐**（单元 `product-run2`）
+      - **架构对齐**（单元 `architecture-run2`）
+      - **测试对齐**（单元 `test-run2`）
+
+      ## 第 1 步：运行 `dispatch` 获取单元任务
+
+      在当前仓库工作区根目录执行以下命令，脚本会在系统临时目录生成各单元独立 prompt、结果路径与任务清单：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":2,"role":"initial","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1-run2.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"is_master_record":false,"group_id":"run2","units":[{"unit_id":"correctness-run2","target_id":"default","dimension_group_id":"correctness","dimension_ids":["correctness"],"run_index":2},{"unit_id":"necessity-run2","target_id":"default","dimension_group_id":"necessity","dimension_ids":["necessity"],"run_index":2},{"unit_id":"consistency-run2","target_id":"default","dimension_group_id":"consistency","dimension_ids":["consistency"],"run_index":2},{"unit_id":"security-run2","target_id":"default","dimension_group_id":"security","dimension_ids":["security"],"run_index":2},{"unit_id":"performance-run2","target_id":"default","dimension_group_id":"performance","dimension_ids":["performance"],"run_index":2},{"unit_id":"maintainability-run2","target_id":"default","dimension_group_id":"maintainability","dimension_ids":["maintainability"],"run_index":2},{"unit_id":"product-run2","target_id":"default","dimension_group_id":"product","dimension_ids":["product"],"run_index":2},{"unit_id":"architecture-run2","target_id":"default","dimension_group_id":"architecture","dimension_ids":["architecture"],"run_index":2},{"unit_id":"test-run2","target_id":"default","dimension_group_id":"test","dimension_ids":["test"],"run_index":2}]}
+      AUTO_REVIEW_CTX
+      ```
+
+      读取返回的 JSON（包含 `manifest_path`、`tasks` 与 `consolidated_result_path`）。
+
+      ## 第 2 步：派发独立 subagent 执行全部单元
+
+      为本节点的全部 `9` 个单元分别派生一个全新独立上下文的 subagent，使用各任务返回的 `dispatch_instruction`。全部 9 个单元按每批最多 4 个分批并发派发，避免触发 API 限流或打满本机资源。 严禁把其他单元结论或主 Agent 规划过程传给 subagent。
+
+      等待全部单元交付有效结果文件；缺少任一单元输出时，严禁据此生成无问题的记录。
+
+      ## 第 3 步：综合去重并运行 `record` 落盘
+
+      - 对指向同一根本问题的发现做语义合并：跨目标保留各自命中的规范英文维度 ID 并集（常规整体审查目标为 `[]`），合并 `sources`，其余字段选最合理的判断并吸收无冲突的高价值补充；保留仅被单个单元发现的有效问题。定级时参考本次口径（阻塞级别：P0, P1（阈值 P1）；复审范围：P0, P1, P2；免复审：P3）。
+      - 按 `dispatch` 给出的结果骨架，将最终综合清单（即使无实质发现也须写 `"findings": []`）写入 `consolidated_result_path`，然后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。若 `record` 报校验错误，仅修正有问题的条目后重新运行 `record`。
+
+      ## 完成标准
+
+      - `record` 以退出码 `0` 结束，并在 `docs/reviews/dual-model-review-r1-run2.md` 写入带起止机器标识的完整初审组。
+      - 脚本已清理节点临时文件，仓库中无非预期改动。
+
+  - id: 3
+    title: "第 1 轮综合 [claude]（合并 2 份分记录）"
+    dependencies: [1, 2]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**综合节点**（任务 `3`，第 `1` 轮）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 读取本轮全部上游初审分记录，按语义去重合并为一份有序问题清单，并通过 `auto-review` 脚本写入本轮主记录 `docs/reviews/dual-model-review-r1.md`。
+      - 严禁修改源代码，也不要手写 `docs/reviews/dual-model-review-r1.md`；阻塞分流、初始条目状态和机器标识一律由 `record` 脚本推导写入。
+
+      ## 上游分记录清单
+
+      - `docs/reviews/dual-model-review-r1-run1.md`
+      - `docs/reviews/dual-model-review-r1-run2.md`
+
+      ## 严重级别与阻塞策略
+
+      阻塞级别：P0, P1（阈值 P1）；复审范围：P0, P1, P2；免复审：P3
+
+      严重级别（`P0`–`P3`）用于标示问题的紧迫程度：
+
+      - **P0（致命）：** 必须当下修复；会阻断发布，或引发严重故障（如正确性错误、安全漏洞或数据损坏等）。
+      - **P1（重要）：** 建议合入前修复；存在实质行为缺陷、明确风险或规格冲突。
+      - **P2（建议）：** 资源充足时值得修复；影响有限。
+      - **P3（可选）：** 改了更好，不改也不影响交付。
+
+      ## 第 1 步：运行 `dispatch` 校验分记录并获取综合任务
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":3,"role":"synthesis","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"input_records":["docs/reviews/dual-model-review-r1-run1.md","docs/reviews/dual-model-review-r1-run2.md"]}
+      AUTO_REVIEW_CTX
+      ```
+
+      `dispatch` 会校验全部分记录文件存在且包含完整组、统计覆盖情况，并返回 `manifest_path` 与 `consolidated_result_path`（附综合结果骨架）。任一上游分记录缺失或损坏时立刻报错停止，严禁据此生成无问题的主记录。
+
+      ## 第 2 步：跨分记录语义对齐与合并
+
+      通读全部上游分记录并整合成单一有序清单：
+
+      - 把指向同一根本问题的发现合并为一条（无论来自哪路模型、哪个目标或维度）。
+      - 合并 `targets`（按目标 ID 保留各自命中的规范维度 ID 并集）和 `sources`：各条目的目标 ID、规范英文维度 ID（常规整体审查目标固定为 `[]`）与 `sources` 均以分记录条目上方的 `auto-review:item` 注释为准，避免填入中文维度名。
+      - 存在性、严重级别、位置、根因、验证证据、修复建议与维度专项字段以最合理的判断为基准，吸收其他来源中无冲突且有实质价值的补充。
+      - 保留仅被一路发现的有效问题，只输出最终合并内容，不写选取过程的元讨论。
+
+      ## 第 3 步：运行 `record` 写入主记录
+
+      将最终综合清单（全部上游均无发现时写 `"findings": []`）写入 `consolidated_result_path`，然后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      ## 完成标准
+
+      - `record` 以退出码 `0` 结束，在 `docs/reviews/dual-model-review-r1.md` 写入带完整起止机器标识的 `【初审】` 组。
+      - 仓库源代码保持未修改状态。
+
+  - id: 4
+    title: "第 1 轮整改 1/9 [claude]"
+    dependencies: [3]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `4`，第 `1` 轮，第 `1/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":4,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":1,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 5
+    title: "第 1 轮整改 2/9 [codex]"
+    dependencies: [4]
+    agent: codex
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `5`，第 `1` 轮，第 `2/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":5,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":2,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 6
+    title: "第 1 轮整改 3/9 [claude]"
+    dependencies: [5]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `6`，第 `1` 轮，第 `3/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":6,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":3,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 7
+    title: "第 1 轮整改 4/9 [codex]"
+    dependencies: [6]
+    agent: codex
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `7`，第 `1` 轮，第 `4/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":7,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":4,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 8
+    title: "第 1 轮整改 5/9 [claude]"
+    dependencies: [7]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `8`，第 `1` 轮，第 `5/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":8,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":5,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 9
+    title: "第 1 轮整改 6/9 [codex]"
+    dependencies: [8]
+    agent: codex
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `9`，第 `1` 轮，第 `6/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":9,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":6,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 10
+    title: "第 1 轮整改 7/9 [claude]"
+    dependencies: [9]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `10`，第 `1` 轮，第 `7/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":10,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":7,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 11
+    title: "第 1 轮整改 8/9 [codex]"
+    dependencies: [10]
+    agent: codex
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `11`，第 `1` 轮，第 `8/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":11,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":8,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。
+
+  - id: 12
+    title: "第 1 轮整改 9/9 [claude]"
+    dependencies: [11]
+    agent: claude
+    prompt: |
+      你是 CodeDAG 中由 `auto-review` 编排的**整改节点**（任务 `12`，第 `1` 轮，第 `9/9` 次整改）。本节点所需的全部上下文均已由下方命令准备就绪，无需阅读主 Agent 的 `SKILL.md` 或查找工作流文件。
+
+      ## 节点职责
+
+      - 按 `docs/reviews/dual-model-review-r1.md` 中每个非终态条目的当前状态，用独立 subagent 将每个条目最多前进一步，随后通过 `auto-review` 脚本将本次结果原子追加为一个完整整改组。
+      - 本节点只负责调度与调用脚本：不要亲自修改代码，也不要直接编辑 `docs/reviews/dual-model-review-r1.md`。
+
+      ## 第 1 步：运行 `dispatch` 获取本次任务清单
+
+      在当前仓库工作区根目录执行以下命令：
+
+      ```bash
+      # 便携单文件模式内联上下文；本地通过 render --output / render --from 生成时会自动外置为单行 --context-file 调用
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"zh-cn","task_id":12,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"仅允许本地构建、单元测试及低副作用验证命令；外部服务使用 mock 或沙箱，禁止生产写操作。","target_map":{"default":{"id":"default","implicit_id":true,"scope":"当前分支的最新一次提交","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"正确性","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"必要性","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"一致性","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"安全性","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"性能","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"可维护性","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"产品对齐","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"架构对齐","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"测试对齐","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":9,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      查看返回的 JSON：
+
+      - **空过短路（`noop: true`）：** 由于默认启用 `--write-noop`，脚本已经一步写入合规空过组（或幂等确认本次整改组已完成）。直接结束本节点，不要派 subagent，也不要再调用 `record`。
+      - **存在待处理条目（`noop: false`）：** 脚本已为每个非终态条目生成独立 prompt 文件与独占 `result_path`，并为每项修复任务（`is_code_edit: true`）预生成 `serial_instruction` 与 `parallel_instruction` 两条可直接转发的派发指令。
+
+      ## 第 2 步：先读后修两阶段执行屏障
+
+      每个条目使用全新独立上下文的 subagent，只转交该条目自己的任务文件（严禁转交整份审查记录或其他条目的讨论）。
+
+      1. **阶段 A — 先执行全部只读操作（`is_code_edit == false`）：** 优先执行全部 `meta-review`、`fix-review` 与 `fix-meta-review` 任务；不存在构建产物、测试数据库或端口冲突时可并行，每批最多并发 `4` 个 subagent（超出时分批执行，避免触发 API 限流或打满本机资源）。**同一工作区内严禁将只读审查与修复并发执行。**
+      2. **阶段 B — 收齐只读结果后再执行修复（`is_code_edit == true`）：** 按修改位置、耦合关系与测试资源冲突将修复任务划分为串行或并行批次（每批并发同样不超过 `4` 个），直接选用 `dispatch` 预生成的 `serial_instruction`（串行）或 `parallel_instruction`（并行）转发，无需二次调用脚本。若并发修改导致构建或测试短暂失败，待相关改动稳定后，优先恢复受影响的原修复 subagent 继续完成收尾、验证与结果写入。若原 subagent 无法恢复，再新派独立 subagent 接手该条目，并在派发时说明工作区中可能已有本条目前一次修复尝试的未提交改动，要求其结合当前工作区差异核查补齐、完成验证，避免将前一次尝试的改动误判为原问题不存在。
+
+      若宿主限制 subagent 写入系统临时文件，节点可将 subagent 返回的原始结构化内容原样保存至其 `result_path`，由 `record` 统一校验。
+
+      ## 第 3 步：运行 `record` 校验并提交正式记录
+
+      收齐全部任务结果后执行：
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      将 `<manifest-path>` 替换为第 1 步返回的 `manifest_path`。
+
+      - 若 `record` 返回退出码 `1`，按报错定位具体条目，仅补齐或修正缺失或格式错误的结果；**严禁因结果格式错误而重复执行已经完成的代码修改**。
+      - 修正后重新运行 `record` 直至返回 `0`。
+
+      ## 完成标准
+
+      - 要么 `dispatch --write-noop` 返回 `noop: true` 并确认合规空过组已写入，要么 `record` 返回退出码 `0` 并在 `docs/reviews/dual-model-review-r1.md` 末尾追加一个完整整改组。
+      - 节点临时目录已由脚本清理完毕。

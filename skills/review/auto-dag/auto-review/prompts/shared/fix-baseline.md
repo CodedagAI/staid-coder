@@ -1,0 +1,1 @@
+Confirm the **original problem** against pre-fix code (never infer it from post-fix code where a good patch already removed the bug), and evaluate the **fix quality** against the latest code. When inspecting cumulative diffs, focus strictly on changes related to this item and ignore unrelated edits from other items in the same batch.

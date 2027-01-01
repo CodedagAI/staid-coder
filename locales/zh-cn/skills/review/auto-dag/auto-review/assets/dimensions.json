@@ -1,0 +1,69 @@
+{
+  "order": [
+    "correctness",
+    "necessity",
+    "consistency",
+    "security",
+    "performance",
+    "maintainability",
+    "product",
+    "architecture",
+    "test"
+  ],
+  "dimensions": {
+    "correctness": {
+      "skill": "review-code-correctness",
+      "category": "general",
+      "name": "正确性",
+      "summary": "审查既定产品设计下的局部实现逻辑是否正确。"
+    },
+    "necessity": {
+      "skill": "review-code-necessity",
+      "category": "general",
+      "name": "必要性",
+      "summary": "审查代码是否包含不必要实现、过度防御或无价值兼容层。"
+    },
+    "consistency": {
+      "skill": "review-code-consistency",
+      "category": "general",
+      "name": "一致性",
+      "summary": "审查代码是否偏离既有共享能力、统一标准或稳定约定。"
+    },
+    "security": {
+      "skill": "review-code-security",
+      "category": "general",
+      "name": "安全性",
+      "summary": "审查代码是否引入可由真实攻击路径触发的安全风险。"
+    },
+    "performance": {
+      "skill": "review-code-performance",
+      "category": "general",
+      "name": "性能",
+      "summary": "审查代码在真实执行路径、数据规模或资源生命周期下的性能与资源效率风险。"
+    },
+    "maintainability": {
+      "skill": "review-code-maintainability",
+      "category": "general",
+      "name": "可维护性",
+      "summary": "审查必要且符合统一标准的代码是否引入长期结构维护风险。"
+    },
+    "product": {
+      "skill": "review-product-alignment",
+      "category": "alignment",
+      "name": "产品对齐",
+      "summary": "对照产品设计文档、PRD、功能规格或公开契约核验实际产品行为是否符合产品意图。"
+    },
+    "architecture": {
+      "skill": "review-architecture-alignment",
+      "category": "alignment",
+      "name": "架构对齐",
+      "summary": "静态核验实际代码架构是否符合既定架构决策与接口契约。"
+    },
+    "test": {
+      "skill": "review-test-alignment",
+      "category": "alignment",
+      "name": "测试对齐",
+      "summary": "静态核验测试代码是否覆盖预期测试清单、测试计划与验收标准。"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+Meta-review and fix verification are adversarial, cost-benefit checks rather than rubber stamps:
+
+- **Verify directly before judging:** Inspect static repository materials (such as call paths, configs, and tests) first, and run permitted dynamic checks within the verification boundary when needed. Mark `uncertain` only when neither static inspection nor permitted dynamic verification can confirm the fact—avoid marking verifiable facts as `uncertain`.
+- **Filter low-probability over-engineering:** Do not approve an issue or rejection merely because it is theoretically possible. Weigh real runtime environment, usage scale, trigger probability, and implementation/maintenance cost (except in security-critical or defense-in-depth paths); downgrade or reject low-value or overly defensive findings.

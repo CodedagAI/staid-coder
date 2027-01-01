@@ -1,0 +1,69 @@
+{
+  "order": [
+    "correctness",
+    "necessity",
+    "consistency",
+    "security",
+    "performance",
+    "maintainability",
+    "product",
+    "architecture",
+    "test"
+  ],
+  "dimensions": {
+    "correctness": {
+      "skill": "review-code-correctness",
+      "category": "general",
+      "name": "Correctness",
+      "summary": "Review whether local implementation logic is correct under the established product design."
+    },
+    "necessity": {
+      "skill": "review-code-necessity",
+      "category": "general",
+      "name": "Necessity",
+      "summary": "Review whether the code contains unnecessary implementations, over-defensive checks, or unneeded compatibility layers."
+    },
+    "consistency": {
+      "skill": "review-code-consistency",
+      "category": "general",
+      "name": "Consistency",
+      "summary": "Review whether the code stays consistent with existing shared utilities, standards, and conventions."
+    },
+    "security": {
+      "skill": "review-code-security",
+      "category": "general",
+      "name": "Security",
+      "summary": "Review whether the code introduces security risks triggerable through realistic attack paths."
+    },
+    "performance": {
+      "skill": "review-code-performance",
+      "category": "general",
+      "name": "Performance",
+      "summary": "Review performance and resource-efficiency risks along real execution paths and data scales."
+    },
+    "maintainability": {
+      "skill": "review-code-maintainability",
+      "category": "general",
+      "name": "Maintainability",
+      "summary": "Review whether necessary, standard-compliant code introduces structural maintenance risks."
+    },
+    "product": {
+      "skill": "review-product-alignment",
+      "category": "alignment",
+      "name": "Product Alignment",
+      "summary": "Review whether actual product behavior aligns with product intent against design docs, specs, or contracts."
+    },
+    "architecture": {
+      "skill": "review-architecture-alignment",
+      "category": "alignment",
+      "name": "Architecture Alignment",
+      "summary": "Statically review whether code architecture aligns with established architectural decisions and contracts."
+    },
+    "test": {
+      "skill": "review-test-alignment",
+      "category": "alignment",
+      "name": "Test Alignment",
+      "summary": "Statically review whether test code aligns with expected test lists, plans, and acceptance criteria."
+    }
+  }
+}

@@ -1,0 +1,760 @@
+# auto-review CodeDAG workflow (dual-model-review)
+# Topology: 1 round(s), 1 chain(s), timing=consensus, 12 task(s)
+# Blocking threshold: P1 (meta-review scope: P0,P1,P2; exempt: P3)
+# Generated deterministically by `auto-review/scripts/auto_review.py` (no YAML anchors).
+# 12-node dual-model review loop (1 round, Claude || Codex parallel initial review + alternating remediation, comprehensive 9 dims; drop alignment dims without docs). Use `--preset multi-round` for 3 rounds / 36 tasks.
+#
+# @auto-review-config-begin
+# {
+#   "schema_version": 1,
+#   "protocol_version": 1,
+#   "language": "en",
+#   "config": {
+#     "preset": "dual-model-review",
+#     "targets": [
+#       {
+#         "scope": "Latest commit on the current branch"
+#       }
+#     ],
+#     "dimensions": [
+#       "correctness",
+#       "necessity",
+#       "consistency",
+#       "security",
+#       "performance",
+#       "maintainability",
+#       "product",
+#       "architecture",
+#       "test"
+#     ],
+#     "rounds": 1,
+#     "initial": {
+#       "runs": [
+#         "claude",
+#         "codex"
+#       ],
+#       "node_by": [
+#         "run"
+#       ]
+#     },
+#     "synthesis_agent": "claude",
+#     "remediation": {
+#       "chain_by": "shared",
+#       "timing": "consensus",
+#       "depth": 9,
+#       "agents": [
+#         "claude",
+#         "codex"
+#       ]
+#     },
+#     "blocking": "P1",
+#     "verification": "Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.",
+#     "record_file_prefix": "docs/reviews/dual-model-review",
+#     "workflow": {
+#       "executionMode": "isolated-branches",
+#       "taskAutoAccepted": "always"
+#     },
+#     "language": "en"
+#   },
+#   "artifacts": [
+#     {
+#       "chain": "shared",
+#       "round": 1,
+#       "master_record": "docs/reviews/dual-model-review-r1.md",
+#       "shard_records": [
+#         "docs/reviews/dual-model-review-r1-run1.md",
+#         "docs/reviews/dual-model-review-r1-run2.md"
+#       ],
+#       "expected_passes": 9,
+#       "timing": "consensus",
+#       "blocking": "P1",
+#       "retained_from_resume": false
+#     }
+#   ]
+# }
+# @auto-review-config-end
+
+executionMode: isolated-branches
+taskAutoAccepted: always
+
+tasks:
+  - id: 1
+    title: "Round 1 Initial Review (run1) [claude] (9 units)"
+    agent: claude
+    prompt: |
+      You are an **Initial Review** node (Task `1`, Round `1`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Dispatch an isolated subagent for each of the 9 assigned initial review units (do not perform unit reviews directly in this session), consolidate and deduplicate their findings into an ordered final issue list, and write the `shard record` at `docs/reviews/dual-model-review-r1-run1.md` via the `auto-review` script.
+      - Do not modify source code, tests, or mandatory review basis documents, and do not write `docs/reviews/dual-model-review-r1-run1.md` manually—only the `record` script writes the official review record.
+
+      ## Assigned Review Units
+
+      Review scope: Latest commit on the current branch
+
+      - **Correctness** (unit `correctness-run1`)
+      - **Necessity** (unit `necessity-run1`)
+      - **Consistency** (unit `consistency-run1`)
+      - **Security** (unit `security-run1`)
+      - **Performance** (unit `performance-run1`)
+      - **Maintainability** (unit `maintainability-run1`)
+      - **Product Alignment** (unit `product-run1`)
+      - **Architecture Alignment** (unit `architecture-run1`)
+      - **Test Alignment** (unit `test-run1`)
+
+      ## Step 1: Get Unit Tasks via `dispatch`
+
+      Run the following command from the repository workspace root to generate isolated unit prompt files, result paths, and the batch manifest in a system temporary directory:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":1,"role":"initial","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1-run1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"is_master_record":false,"group_id":"run1","units":[{"unit_id":"correctness-run1","target_id":"default","dimension_group_id":"correctness","dimension_ids":["correctness"],"run_index":1},{"unit_id":"necessity-run1","target_id":"default","dimension_group_id":"necessity","dimension_ids":["necessity"],"run_index":1},{"unit_id":"consistency-run1","target_id":"default","dimension_group_id":"consistency","dimension_ids":["consistency"],"run_index":1},{"unit_id":"security-run1","target_id":"default","dimension_group_id":"security","dimension_ids":["security"],"run_index":1},{"unit_id":"performance-run1","target_id":"default","dimension_group_id":"performance","dimension_ids":["performance"],"run_index":1},{"unit_id":"maintainability-run1","target_id":"default","dimension_group_id":"maintainability","dimension_ids":["maintainability"],"run_index":1},{"unit_id":"product-run1","target_id":"default","dimension_group_id":"product","dimension_ids":["product"],"run_index":1},{"unit_id":"architecture-run1","target_id":"default","dimension_group_id":"architecture","dimension_ids":["architecture"],"run_index":1},{"unit_id":"test-run1","target_id":"default","dimension_group_id":"test","dimension_ids":["test"],"run_index":1}]}
+      AUTO_REVIEW_CTX
+      ```
+
+      Read the JSON output (including `manifest_path`, `tasks`, and `consolidated_result_path`).
+
+      ## Step 2: Dispatch Isolated Subagents for All Units
+
+      Dispatch one fresh subagent with isolated context for each of the 9 review units using each task's `dispatch_instruction`. Dispatch all 9 units in batches of at most 4 concurrent subagents to avoid API rate limits or exhausting local resources. Never pass other units' outputs or planning conversation history to a subagent.
+
+      Wait until every unit delivers a valid result file. Never produce an empty record if any unit failed or is missing.
+
+      ## Step 3: Consolidate and Commit Official Record via `record`
+
+      - Merge findings that refer to the same underlying bug across targets, dimensions, or repeated runs: take the union of affected `targets` (preserving canonical dimension IDs per target, or `[]` for general holistic review targets) and `sources`, keep the strongest accurate judgment for severity, location, root cause, evidence, and fix proposal, and incorporate non-conflicting high-value additions. Keep issues found by only a single unit. Calibrate final severities against this run's policy (Blocking: P0, P1 (threshold P1); Meta-review scope: P0, P1, P2; Exempt: P3).
+      - Write the final consolidated JSON list (an empty `"findings": []` is valid when no substantive issue exists) to `consolidated_result_path` following the schema skeleton provided by `dispatch`, then run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1. If `record` reports validation errors, fix only the invalid entries and re-run `record`.
+
+      ## Completion Criteria
+
+      - `record` exits with code `0` and writes a complete initial review group to `docs/reviews/dual-model-review-r1-run1.md` (with start and end machine markers).
+      - All temporary node files are cleaned up by `record`, and no unintended edits remain in the repository.
+
+  - id: 2
+    title: "Round 1 Initial Review (run2) [codex] (9 units)"
+    agent: codex
+    prompt: |
+      You are an **Initial Review** node (Task `2`, Round `1`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Dispatch an isolated subagent for each of the 9 assigned initial review units (do not perform unit reviews directly in this session), consolidate and deduplicate their findings into an ordered final issue list, and write the `shard record` at `docs/reviews/dual-model-review-r1-run2.md` via the `auto-review` script.
+      - Do not modify source code, tests, or mandatory review basis documents, and do not write `docs/reviews/dual-model-review-r1-run2.md` manually—only the `record` script writes the official review record.
+
+      ## Assigned Review Units
+
+      Review scope: Latest commit on the current branch
+
+      - **Correctness** (unit `correctness-run2`)
+      - **Necessity** (unit `necessity-run2`)
+      - **Consistency** (unit `consistency-run2`)
+      - **Security** (unit `security-run2`)
+      - **Performance** (unit `performance-run2`)
+      - **Maintainability** (unit `maintainability-run2`)
+      - **Product Alignment** (unit `product-run2`)
+      - **Architecture Alignment** (unit `architecture-run2`)
+      - **Test Alignment** (unit `test-run2`)
+
+      ## Step 1: Get Unit Tasks via `dispatch`
+
+      Run the following command from the repository workspace root to generate isolated unit prompt files, result paths, and the batch manifest in a system temporary directory:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":2,"role":"initial","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1-run2.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"is_master_record":false,"group_id":"run2","units":[{"unit_id":"correctness-run2","target_id":"default","dimension_group_id":"correctness","dimension_ids":["correctness"],"run_index":2},{"unit_id":"necessity-run2","target_id":"default","dimension_group_id":"necessity","dimension_ids":["necessity"],"run_index":2},{"unit_id":"consistency-run2","target_id":"default","dimension_group_id":"consistency","dimension_ids":["consistency"],"run_index":2},{"unit_id":"security-run2","target_id":"default","dimension_group_id":"security","dimension_ids":["security"],"run_index":2},{"unit_id":"performance-run2","target_id":"default","dimension_group_id":"performance","dimension_ids":["performance"],"run_index":2},{"unit_id":"maintainability-run2","target_id":"default","dimension_group_id":"maintainability","dimension_ids":["maintainability"],"run_index":2},{"unit_id":"product-run2","target_id":"default","dimension_group_id":"product","dimension_ids":["product"],"run_index":2},{"unit_id":"architecture-run2","target_id":"default","dimension_group_id":"architecture","dimension_ids":["architecture"],"run_index":2},{"unit_id":"test-run2","target_id":"default","dimension_group_id":"test","dimension_ids":["test"],"run_index":2}]}
+      AUTO_REVIEW_CTX
+      ```
+
+      Read the JSON output (including `manifest_path`, `tasks`, and `consolidated_result_path`).
+
+      ## Step 2: Dispatch Isolated Subagents for All Units
+
+      Dispatch one fresh subagent with isolated context for each of the 9 review units using each task's `dispatch_instruction`. Dispatch all 9 units in batches of at most 4 concurrent subagents to avoid API rate limits or exhausting local resources. Never pass other units' outputs or planning conversation history to a subagent.
+
+      Wait until every unit delivers a valid result file. Never produce an empty record if any unit failed or is missing.
+
+      ## Step 3: Consolidate and Commit Official Record via `record`
+
+      - Merge findings that refer to the same underlying bug across targets, dimensions, or repeated runs: take the union of affected `targets` (preserving canonical dimension IDs per target, or `[]` for general holistic review targets) and `sources`, keep the strongest accurate judgment for severity, location, root cause, evidence, and fix proposal, and incorporate non-conflicting high-value additions. Keep issues found by only a single unit. Calibrate final severities against this run's policy (Blocking: P0, P1 (threshold P1); Meta-review scope: P0, P1, P2; Exempt: P3).
+      - Write the final consolidated JSON list (an empty `"findings": []` is valid when no substantive issue exists) to `consolidated_result_path` following the schema skeleton provided by `dispatch`, then run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1. If `record` reports validation errors, fix only the invalid entries and re-run `record`.
+
+      ## Completion Criteria
+
+      - `record` exits with code `0` and writes a complete initial review group to `docs/reviews/dual-model-review-r1-run2.md` (with start and end machine markers).
+      - All temporary node files are cleaned up by `record`, and no unintended edits remain in the repository.
+
+  - id: 3
+    title: "Round 1 Synthesis [claude] (merge 2 shards)"
+    dependencies: [1, 2]
+    agent: claude
+    prompt: |
+      You are a **Synthesis** node (Task `3`, Round `1`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Read every upstream initial review shard record for this round, semantically deduplicate and consolidate all findings, and write the round master record `docs/reviews/dual-model-review-r1.md` via the `auto-review` script.
+      - Do not modify repository source code or write `docs/reviews/dual-model-review-r1.md` manually—only the `record` script derives blocking/routing states and writes the official master record.
+
+      ## Upstream Shard Records
+
+      - `docs/reviews/dual-model-review-r1-run1.md`
+      - `docs/reviews/dual-model-review-r1-run2.md`
+
+      ## Severity & Blocking Policy
+
+      Blocking: P0, P1 (threshold P1); Meta-review scope: P0, P1, P2; Exempt: P3
+
+      Severity labels (`P0`–`P3`) classify each finding's urgency:
+
+      - **P0 (Critical):** Must be fixed immediately; blocks release or causes severe failures (such as correctness bugs, security vulnerabilities, or data loss).
+      - **P1 (Major):** Should be fixed before merge; material behavioral defect, risk, or spec conflict.
+      - **P2 (Minor):** Worth fixing when time or resources allow; limited impact.
+      - **P3 (Optional):** Nice-to-have polish; safe to leave unfixed.
+
+      ## Step 1: Validate Shards and Get the Synthesis Task via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":3,"role":"synthesis","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"input_records":["docs/reviews/dual-model-review-r1-run1.md","docs/reviews/dual-model-review-r1-run2.md"]}
+      AUTO_REVIEW_CTX
+      ```
+
+      `dispatch` validates that all upstream shard records exist and contain complete groups, summarizes shard coverage, and returns `manifest_path` and `consolidated_result_path` (with the required result schema skeleton). If any upstream shard is missing or malformed, stop and report the failure—never generate an empty master record from missing shards.
+
+      ## Step 2: Semantically Deduplicate and Merge Findings
+
+      Read all upstream shard records and merge them into a single ordered list:
+
+      - Merge entries that describe the same underlying bug across shards, models, targets, or dimensions.
+      - Take the union of affected `targets` (preserving each target's canonical dimension IDs, or `[]` for general holistic review targets) and `sources`, reading exact target IDs, canonical dimension IDs, and `sources` from each shard item's `auto-review:item` comment rather than human-readable display names.
+      - For severity, existence, location, root cause, evidence, fix proposal, and dimension-specific fields, select the most accurate judgment as baseline and absorb non-conflicting high-value details.
+      - Preserve every valid finding reported by even a single shard.
+      - Output only the final consolidated findings (do not include meta-commentary about why one shard was chosen over another).
+
+      ## Step 3: Commit Official Master Record via `record`
+
+      Write the consolidated findings (including an empty `findings: []` list if all shards genuinely found no issues) to `consolidated_result_path`, then run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      ## Completion Criteria
+
+      - `record` exits with code `0`, derives initial item states according to the configured timing and blocking threshold, and writes a complete `[Initial Review]` group to `docs/reviews/dual-model-review-r1.md`.
+      - No repository source files are modified.
+
+  - id: 4
+    title: "Round 1 Remediation 1/9 [claude]"
+    dependencies: [3]
+    agent: claude
+    prompt: |
+      You are a **Remediation** node (Task `4`, Round `1`, Pass `1/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":4,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":1,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 5
+    title: "Round 1 Remediation 2/9 [codex]"
+    dependencies: [4]
+    agent: codex
+    prompt: |
+      You are a **Remediation** node (Task `5`, Round `1`, Pass `2/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":5,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":2,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 6
+    title: "Round 1 Remediation 3/9 [claude]"
+    dependencies: [5]
+    agent: claude
+    prompt: |
+      You are a **Remediation** node (Task `6`, Round `1`, Pass `3/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":6,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":3,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 7
+    title: "Round 1 Remediation 4/9 [codex]"
+    dependencies: [6]
+    agent: codex
+    prompt: |
+      You are a **Remediation** node (Task `7`, Round `1`, Pass `4/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":7,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":4,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 8
+    title: "Round 1 Remediation 5/9 [claude]"
+    dependencies: [7]
+    agent: claude
+    prompt: |
+      You are a **Remediation** node (Task `8`, Round `1`, Pass `5/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":8,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":5,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 9
+    title: "Round 1 Remediation 6/9 [codex]"
+    dependencies: [8]
+    agent: codex
+    prompt: |
+      You are a **Remediation** node (Task `9`, Round `1`, Pass `6/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":9,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":6,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 10
+    title: "Round 1 Remediation 7/9 [claude]"
+    dependencies: [9]
+    agent: claude
+    prompt: |
+      You are a **Remediation** node (Task `10`, Round `1`, Pass `7/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":10,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":7,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 11
+    title: "Round 1 Remediation 8/9 [codex]"
+    dependencies: [10]
+    agent: codex
+    prompt: |
+      You are a **Remediation** node (Task `11`, Round `1`, Pass `8/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":11,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":8,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.
+
+  - id: 12
+    title: "Round 1 Remediation 9/9 [claude]"
+    dependencies: [11]
+    agent: claude
+    prompt: |
+      You are a **Remediation** node (Task `12`, Round `1`, Pass `9/9`) orchestrated by `auto-review` in CodeDAG. All required context is supplied directly by the command below—do not read the main agent's `SKILL.md` or search for workflow files.
+
+      ## Node Responsibility
+
+      - Advance every non-terminal item in `docs/reviews/dual-model-review-r1.md` by at most one step using isolated operation subagents, then commit all results in one atomic remediation group via the `auto-review` script.
+      - You are the orchestrator for this node: do not edit source code yourself and do not edit `docs/reviews/dual-model-review-r1.md` directly.
+
+      ## Step 1: Get Per-Item Operations via `dispatch`
+
+      Run the following command from the repository workspace root:
+
+      ```bash
+      # Portable single-file mode inlines context JSON; local render --output / render --from externalizes it into a single-line --context-file call
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py dispatch --write-noop --context-stdin <<'AUTO_REVIEW_CTX'
+      {"protocol_version":1,"language":"en","task_id":12,"role":"remediation","round":1,"chain":"shared","record_path":"docs/reviews/dual-model-review-r1.md","blocking":"P1","timing":"consensus","execution_mode":"isolated-branches","scope":null,"verification":"Run local build, unit tests, and low-side-effect verification commands only; use mocks or sandboxes for external services and avoid production writes.","target_map":{"default":{"id":"default","implicit_id":true,"scope":"Latest commit on the current branch","basis":[],"dimensions":["correctness","necessity","consistency","security","performance","maintainability","product","architecture","test"]}},"dim_standards":{"correctness":{"kind":"builtin","id":"correctness","name":"Correctness","skill":"review-code-correctness","skill_path":"~/.agents/skills/review-code-correctness/SKILL.md"},"necessity":{"kind":"builtin","id":"necessity","name":"Necessity","skill":"review-code-necessity","skill_path":"~/.agents/skills/review-code-necessity/SKILL.md"},"consistency":{"kind":"builtin","id":"consistency","name":"Consistency","skill":"review-code-consistency","skill_path":"~/.agents/skills/review-code-consistency/SKILL.md"},"security":{"kind":"builtin","id":"security","name":"Security","skill":"review-code-security","skill_path":"~/.agents/skills/review-code-security/SKILL.md"},"performance":{"kind":"builtin","id":"performance","name":"Performance","skill":"review-code-performance","skill_path":"~/.agents/skills/review-code-performance/SKILL.md"},"maintainability":{"kind":"builtin","id":"maintainability","name":"Maintainability","skill":"review-code-maintainability","skill_path":"~/.agents/skills/review-code-maintainability/SKILL.md"},"product":{"kind":"builtin","id":"product","name":"Product Alignment","skill":"review-product-alignment","skill_path":"~/.agents/skills/review-product-alignment/SKILL.md"},"architecture":{"kind":"builtin","id":"architecture","name":"Architecture Alignment","skill":"review-architecture-alignment","skill_path":"~/.agents/skills/review-architecture-alignment/SKILL.md"},"test":{"kind":"builtin","id":"test","name":"Test Alignment","skill":"review-test-alignment","skill_path":"~/.agents/skills/review-test-alignment/SKILL.md"}},"pass":9,"total_passes":9}
+      AUTO_REVIEW_CTX
+      ```
+
+      Inspect the JSON output:
+
+      - **No-op short-circuit (`noop: true`):** Because `--write-noop` is enabled, `dispatch` already wrote the compliant no-op group (or confirmed this pass was already completed idempotently). Stop immediately—do not spawn subagents and do not call `record`.
+      - **Active tasks (`noop: false`):** `dispatch` generated one isolated prompt file and exclusive `result_path` per non-terminal item, plus pre-rendered `serial_instruction` and `parallel_instruction` strings for every `fix` task (`is_code_edit: true`).
+
+      ## Step 2: Two-Phase Read-Before-Write Execution Barrier
+
+      Every item in the manifest runs in a fresh, isolated subagent that receives only its own task file (never pass the full review record or other items' discussions).
+
+      1. **Phase A — Read-only operations first (`is_code_edit == false`):** Execute all `meta-review`, `fix-review`, and `fix-meta-review` tasks first. They may run in parallel unless they contend on build outputs, test databases, or ports, with at most `4` concurrent subagents per batch (batch excess tasks to avoid API rate limits or exhausting local resources). **Never run read-only tasks concurrently with any `fix` task in the same workspace.**
+      2. **Phase B — Fix operations after all read-only results are collected (`is_code_edit == true`):** Group `fix` tasks by file overlap, coupling, and test resource contention into serial or parallel batches (at most `4` concurrent subagents per batch). Use each fix task's pre-generated `serial_instruction` for serial execution or `parallel_instruction` for concurrent batches—no second script call is needed. If concurrent edits cause transient build or test failures, wait for neighboring edits to settle and resume the affected fix subagent first to finish the fix, re-verify, and write its result. If the original subagent cannot be resumed, dispatch a fresh isolated subagent for that item and note that the workspace may already contain uncommitted changes from an earlier fix attempt for this item, instructing it to inspect the current diff, complete and verify the fix, and avoid misclassifying those prior attempt edits as the original issue not existing.
+
+      If your host prevents a subagent from writing to the system temporary file directly, save its exact structured reply to its assigned `result_path` unchanged so `record` validates it identically.
+
+      ## Step 3: Validate and Commit Official Record via `record`
+
+      Once every task in the manifest has a result file, run:
+
+      ```bash
+      python3 -B ~/.agents/skills/auto-review/scripts/auto_review.py record --batch <manifest-path>
+      ```
+
+      Replace `<manifest-path>` with the exact `manifest_path` returned by Step 1.
+
+      - If `record` exits with code `1`, inspect the specific item ID and error. Re-dispatch or repair only the invalid/missing result; **never repeat an already-applied code fix merely because its result formatting had an error**.
+      - Re-run `record` until it succeeds cleanly.
+
+      ## Completion Criteria
+
+      - Either `dispatch --write-noop` returned `noop: true` with a complete group written, or `record` exited with code `0` and appended one complete remediation group to `docs/reviews/dual-model-review-r1.md`.
+      - All temporary manifest and prompt files are cleaned up by the script.

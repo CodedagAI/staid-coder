@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "protocol_version": 1,
+  "dimension_tiers": {
+    "standard": [
+      "correctness",
+      "necessity",
+      "consistency",
+      "product",
+      "architecture",
+      "test"
+    ],
+    "comprehensive": [
+      "correctness",
+      "necessity",
+      "consistency",
+      "security",
+      "performance",
+      "maintainability",
+      "product",
+      "architecture",
+      "test"
+    ]
+  },
+  "presets": {
+    "quick-demo": {
+      "rounds": 1,
+      "dimensions": [],
+      "initial": {
+        "runs": [
+          "default"
+        ],
+        "node_by": []
+      },
+      "remediation": {
+        "chain_by": "shared",
+        "timing": "consensus",
+        "depth": 3,
+        "agents": []
+      },
+      "blocking": "P1",
+      "workflow": {
+        "executionMode": "isolated-branches",
+        "taskAutoAccepted": "always"
+      }
+    },
+    "lightweight": {
+      "rounds": 1,
+      "dimensions": [],
+      "initial": {
+        "runs": [
+          "default"
+        ],
+        "node_by": []
+      },
+      "remediation": {
+        "chain_by": "shared",
+        "timing": "consensus",
+        "depth": 7,
+        "agents": []
+      },
+      "blocking": "P1",
+      "workflow": {
+        "executionMode": "isolated-branches",
+        "taskAutoAccepted": "always"
+      }
+    },
+    "multi-dimension": {
+      "rounds": 1,
+      "dimensions": [
+        "correctness",
+        "necessity",
+        "consistency",
+        "product",
+        "architecture",
+        "test"
+      ],
+      "initial": {
+        "runs": [
+          "default"
+        ],
+        "node_by": []
+      },
+      "remediation": {
+        "chain_by": "shared",
+        "timing": "consensus",
+        "depth": 7,
+        "agents": []
+      },
+      "blocking": "P1",
+      "workflow": {
+        "executionMode": "isolated-branches",
+        "taskAutoAccepted": "always"
+      }
+    },
+    "dual-model-review": {
+      "rounds": 1,
+      "dimensions": [
+        "correctness",
+        "necessity",
+        "consistency",
+        "security",
+        "performance",
+        "maintainability",
+        "product",
+        "architecture",
+        "test"
+      ],
+      "initial": {
+        "runs": [
+          "claude",
+          "codex"
+        ],
+        "node_by": [
+          "run"
+        ]
+      },
+      "synthesis_agent": "claude",
+      "remediation": {
+        "chain_by": "shared",
+        "timing": "consensus",
+        "depth": 9,
+        "agents": [
+          "claude",
+          "codex"
+        ]
+      },
+      "blocking": "P1",
+      "workflow": {
+        "executionMode": "isolated-branches",
+        "taskAutoAccepted": "always"
+      }
+    },
+    "multi-round": {
+      "rounds": 3,
+      "dimensions": [
+        "correctness",
+        "necessity",
+        "consistency",
+        "security",
+        "performance",
+        "maintainability",
+        "product",
+        "architecture",
+        "test"
+      ],
+      "initial": {
+        "runs": [
+          "claude",
+          "codex"
+        ],
+        "node_by": [
+          "run"
+        ]
+      },
+      "synthesis_agent": "claude",
+      "remediation": {
+        "chain_by": "shared",
+        "timing": "consensus",
+        "depth": 9,
+        "agents": [
+          "claude",
+          "codex"
+        ]
+      },
+      "blocking": "P1",
+      "workflow": {
+        "executionMode": "isolated-branches",
+        "taskAutoAccepted": "always"
+      }
+    }
+  }
+}
